@@ -2068,14 +2068,42 @@ add(0xbda46c,xx,yy,16.35,.09,.09,.75);add(0xc4ac77,xx,yy,16.48,.43,.09,.083);
   const [ax,ay]=yard[i],[bx,by]=yard[j];if((ay>y)!==(by>y)&&x<(bx-ax)*(y-ay)/(by-ay)+ax)b=!b;
  }return b;}
  // Model the hillside as continuous rock columns with stepped turf and a winding approach.
- const trail=[[14.8,4.8,base],[14.6,1.65,base-1.70],[17.6,.15,base-3.05],[18.7,-1.4,base-4.10],[15.4,-2.8,base-5.7],[12,-3.9,.49-rise]];
+ // The centreline follows the mapped approach from Kristianstensbakken to Hovedport.
+ // Local offsets in metres, adapted to the island's scale and gate orientation.
+ const survey=[[-18,10],[-14,5],[-3,-8],[7,-38],[3,-60],[3,-69],[4,-78],[8,-94],[14,-116],[17,-126],[17,-131],[16,-137],[12,-147],[10,-150],[5,-154],[1,-157]];
+ const points=survey.map(([east,north])=>new THREE.Vector3(14.8+.087*(east+14)+.021*(north-5),0,4.8+.072*(north-5)-.018*(east+14)));
+ const curve=new THREE.CatmullRomCurve3(points);
+ const trail=curve.getSpacedPoints(88).map((p,i)=>{
+  const t=Math.max(0,(i-3)/85),ease=t-Math.sin(2*Math.PI*t)*.094;
+  return [p.x,p.z,base+.022-(base+rise-.64)*ease];
+ });
+ // Continuous ribbon with a slight crown, grassy verges and a single shared edge between spans.
+ const verts=[],tints=[],indices=[];
+ const widths=[-1.09,-.82,-.65,-.57,0,.57,.65,.82,1.09],levels=[-.57,-.09,-.035,-.008,.014,-.008,-.035,-.09,-.57];
+ for(let i=0;i<trail.length;i++){
+  const [x,y,z]=trail[i],prev=trail[Math.max(0,i-1)],next=trail[Math.min(trail.length-1,i+1)];
+  const dx=next[0]-prev[0],dy=next[1]-prev[1],len=Math.hypot(dx,dy),neck=.78+.22*Math.min(1,i/10);
+  widths.forEach((width,j)=>{
+   const side=width*neck;
+   verts.push(x+shiftX-side*dy/len,z+rise+levels[j],-(y+shiftY+side*dx/len));
+   const col=new THREE.Color([0x809052,0x839452,0x969357,0xbca98a,0xc6b295,0xbca98a,0x969357,0x839452,0x809052][j]);
+   col.multiplyScalar(1+.014*Math.sin(i*.56+j));tints.push(col.r,col.g,col.b);
+   if(i&&j){const k=i*widths.length+j,l=k-widths.length;indices.push(l-1,k-1,l,l,k-1,k);}
+  });
+ }
+ const roadGeometry=new THREE.BufferGeometry();
+ roadGeometry.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+ roadGeometry.setAttribute('color',new THREE.Float32BufferAttribute(tints,3));
+ roadGeometry.setIndex(indices);roadGeometry.computeVertexNormals();
+ const roadMesh=new THREE.Mesh(roadGeometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide}));
+ roadMesh.name='Veien til hovedporten';roadMesh.receiveShadow=true;scene.add(roadMesh);
  function segment(x,y,a,b){
   const dx=b[0]-a[0],dy=b[1]-a[1];
   const t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy)));
   return [Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy),t];
  }
  const step=.48;
- for(let i=-19;i<=22;i++)for(let j=-27;j<=24;j++){
+ for(let i=-19;i<=22;i++)for(let j=-38;j<=24;j++){
   const x=15+i*step,y=9+j*step,inYard=inside(x,y);
   const edge=Math.min(...yard.map((a,k)=>segment(x,y,a,yard[(k+1)%yard.length])[0]));
   const spread=5.65+.72*Math.sin(x*.41+y*.29)+.55*Math.cos(y*.65);
@@ -2086,12 +2114,12 @@ add(0xbda46c,xx,yy,16.35,.09,.09,.75);add(0xc4ac77,xx,yy,16.48,.43,.09,.083);
    const a=trail[k-1],b=trail[k],[d,t]=segment(x,y,a,b);
    if(d<distance){distance=d;grade=a[2]+t*(b[2]-a[2]);}
   }
-  const blend=Math.max(0,Math.min(1,(1.55-distance)/.95));
-  if(!inYard)h+=(grade-.12-h)*blend;
+  const blend=Math.max(0,Math.min(1,(2.8-distance)/1.65));
+  if(!inYard||distance<.68)h+=(grade-.46-h)*blend;
   if(!inYard&&u===0&&blend===0)continue;
   if(!inYard)h=Math.round(h/.23)*.23;
   const rock=0x786c70,grass=[0x829350,0x8e9d58,0x94a361];
-  const color=inYard?0xa49d73:distance<.62?0xb8a489:grass[Math.abs(Math.floor(x*.36+Math.sin(y*.7)))%3];
+  const color=inYard?0xa49d73:grass[Math.abs(Math.floor(x*.36+Math.sin(y*.7)))%3];
   const bottom=-3.8-rise+.36*Math.sin(x*.8+y*.41);
   add(rock,x,y,(bottom+h-.42)/2,step,step,h-.42-bottom);
   add(0x918475,x,y,h-.28,step,step,.28);
@@ -2123,7 +2151,7 @@ add(0xbda46c,xx,yy,16.35,.09,.09,.75);add(0xc4ac77,xx,yy,16.48,.43,.09,.083);
   const a=j*Math.PI/14;
   add(j===7?0xc6bba6:0xb9ae98,gateX+.56*Math.cos(a),gateY,base+.91+.56*Math.sin(a),.16,.50,j===7?.27:.18);
  }
- for(let k=0;k<12;k++)add(0xb4a18b,gateX-.028*k,gateY-.32-k*.27,base-.075-k*.144,1.38,.30,.22);
+
  // Main tower: limewashed masonry, splayed recesses and multi-pane sash windows.
  const w=3.64,d=3.40,h=4.46;
  add(0xa6a192,fx,fy,base+.17,w+.16,d+.16,.34);
@@ -2682,4 +2710,5 @@ streetView.onclick=()=>{
 
 function draw(t){neighbourhood(t*.001);fjordLiv(t*.001);controls.update();water.material.uniforms.time.value=t*.00065;renderer.render(scene,camera);requestAnimationFrame(draw);}
 requestAnimationFrame(draw);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-</script></html>
+</script><!-- Trasegrunnlag: © OpenStreetMap contributors, https://www.openstreetmap.org/copyright (ODbL). Ways 5049395, 806557639, 542765740. -->
+</html>
