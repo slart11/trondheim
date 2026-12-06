@@ -1709,7 +1709,8 @@ for(const [i,y] of [-8,-5.45,-2.67,.17,2.95,5.67,8.25].entries()){
 }
 townNode('laneA',10.4,-7.15);townNode('laneB',13.25,-7.15);townNode('laneC',15.1,-7.15);
 streetLine(['wharf0','laneA','laneB','laneC']);
-for(const [i,x,y,w,from] of [[0,10.35,-5.8,2.03,'wharf1'],[1,13.25,-5.4,2.1,'laneB'],[2,16.3,-4.65,1.87,'laneC'],[3,17.7,-1.85,1.94,'hillFoot']]){
+townNode('outerLane',19.50,-7.15);townLink('laneC','outerLane');
+for(const [i,x,y,w,from] of [[0,10.35,-5.8,2.03,'wharf1'],[1,13.25,-5.4,2.1,'laneB'],[2,17.35,-5.45,1.87,'laneC'],[3,20.95,-3.60,1.94,'outerLane']]){
  const entry=townNode('front'+i,x-w*.65,y-.8);townLink(from,entry);
  door('home'+i,x-w*.58,y,.63,entry,.47,0);
 }
@@ -2389,7 +2390,7 @@ for(const [x0,x1] of [[-11.65,-10.1],[5.12,8.05]]){
   }
   add(0xa1886b,x-w*.53,y,z+.62,.13,.51,1.1);add(0xb4a48b,x-w*.61,y,z+.095,.30,.80,.18);
  }
- for(const h of [[10.35,-5.8,2.03,1.66,0xcf382d,0x65484a],[13.25,-5.4,2.1,1.73,0xe7ab2f,0x50515a],[16.3,-4.65,1.87,1.58,0x257c87,0x76514b],[17.7,-1.85,1.94,1.64,0x913637,0x58505a],[-17,4,2.0,1.62,0xd88e22,0x67514e],[-14,4.05,1.83,1.67,0x327e65,0x4e5155]])cottage(...h);
+ for(const h of [[10.35,-5.8,2.03,1.66,0xcf382d,0x65484a],[13.25,-5.4,2.1,1.73,0xe7ab2f,0x50515a],[17.35,-5.45,1.87,1.58,0x257c87,0x76514b],[20.95,-3.60,1.94,1.64,0x913637,0x58505a],[-17,4,2.0,1.62,0xd88e22,0x67514e],[-14,4.05,1.83,1.67,0x327e65,0x4e5155]])cottage(...h);
  // Details of the west front: stone rails, individual niches and radial stained glass.
  cathedralDrop=1.70;
  const px=-6.85,py=2.36;
