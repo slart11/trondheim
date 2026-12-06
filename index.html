@@ -1952,29 +1952,106 @@ add(0xbda46c,xx,yy,16.35,.09,.09,.75);add(0xc4ac77,xx,yy,16.48,.43,.09,.083);
   column(i,j,top,-3.25-(1-e)*2.15+.65*Math.cos(i*.54+j*.77),1,wet?0x40717a:turf[(Math.floor(i/4)+Math.floor(j/3)+33)%3]);
  }
  // Stiftsgården: yellow timber wings, white sash windows, hipped roofs.
- function palaceWing(x,y,w,d,h){
-  const base=.57;
-  add(0xa19b85,x,y,base+.14,w+.24,d+.24,.28);
-  add(0xd6af68,x,y,base+.28+h/2,w,d,h);
-  for(let k=0;k<7;k++)add(k%2?0x6a615e:0x746767,x,y,base+h+.33+k*.14,w+.3-k*.24,d+.28-k*.24,.155);
-  for(const side of [-1,1]){
-   const fy=y+side*(d/2+.045);
-   for(let col=0;col<Math.floor(w/.85);col++)for(let floor=0;floor<2;floor++){
-    const fx=x+(col+.5-Math.floor(w/.85)/2)*.86,z=base+.85+floor*.99;
-    add(0xeadbc0,fx,fy,z,.49,.085,.7);
-    add(0x687c83,fx,fy+side*.06,z,.38,.043,.58);
-    add(0xe5d5b7,fx,fy+side*.091,z,.036,.03,.59);
-    add(0xe5d5b7,fx,fy+side*.091,z,.39,.03,.045);
+ // Stiftsgården. Street elevation and courtyard plan after Trondheim byarkiv.
+ {
+  const cx=-16.15, cy=-8.25, ground=.63;
+  const wall=0xe9b656, frame=0xffeac2, panel=0xd4a050, stone=0xb19d85;
+  const glass=[0x726f66,0x839092,0xbb9773,0x94a0a0], slate=[0x57545a,0x635c60,0x59575e];
+  const put=(c,x,y,z,w,d,h)=>add(c,cx+x,cy+y,ground+z,w,d,h);
+  const bar=(c,a,b,t,d=t)=>beam(c,[cx+a[0],cy+a[1],ground+a[2]],[cx+b[0],cy+b[1],ground+b[2]],t,d);
+  function hip(x,y,w,d,eaves,rise){
+   const steps=16;
+   for(let k=0;k<steps;k++){
+    const inset=k*Math.min(w,d)/(2*steps),height=rise/steps;
+    put(slate[Math.floor(k/4)%3],x,y,eaves+(k+.5)*height,w-2*inset,d-2*inset,height);
    }
-   add(0xf0ddba,x,fy,base+1.39,w+.11,.12,.09);
+   const inset=Math.min(w,d)*.47;
+   put(0x625957,x,y,eaves+rise,Math.max(.11,w-2*inset),Math.max(.11,d-2*inset),.095);
+  }
+  function windowBay(x,y,z,w,h,side,alongX,ornate,lit){
+   const detail=(c,u,v,l,b,a,t)=>put(c,x+(alongX?u:side*v),y+(alongX?side*v:u),z+l,alongX?b:a,alongX?a:b,t);
+   detail(frame,0,.029,0,w+.075,.07,h+.08);
+   detail(glass[lit],0,.075,0,w,.036,h);
+   detail(frame,0,.106,0,.035,.029,h);
+   for(const f of [-.28,.06,.32])detail(frame,0,.107,h*f,w,.03,.027);
+   detail(0xf1d09a,0,.065,-h/2-.065,w+.14,.15,.066);
+   for(let k=-3;k<=3;k++){
+    const lift=ornate?.08*Math.cos(k*.58):.06*(1-Math.abs(k)/3);
+    detail(frame,k*(w+.14)/7,.073,h/2+.082+lift,(w+.14)/7,.105,.06);
+   }
+  }
+  const pitch=.61,W=11.94,D=2.48,H=2.39;
+  put(stone,0,0,.12,W+.12,D+.10,.24);
+  put(wall,0,0,H/2+.20,W,D,H);
+  for(const side of [-1,1]){
+   const face=side*D/2;
+   for(let k=-72;k<=72;k++)put(panel,k*.082,face+side*.013,1.39,.016,.028,2.32);
+   for(let k=-9;k<=9;k++){
+    const x=k*pitch,y=face+(Math.abs(k)<=1?side*.105:0);
+    if(Math.abs(k)<=1)put(wall,x,face+side*.05,1.39,pitch,.12,2.38);
+    for(let row=0;row<2;row++){
+     if(k===0&&row===0)continue;
+     windowBay(x,y,row?1.96:.88,.325,.64,side,true,Math.abs(k)<=1,Math.abs(k*7+row*3+side)%4);
+    }
+   }
+   for(const x of [-5.85,-4.77,-3.55,-2.33,-.97,.97,2.33,3.55,4.77,5.85]){
+    put(0xf5cd85,x,face+side*.083,1.37,.10,.125,2.34);
+    for(const h of [.255,2.48])put(frame,x,face+side*.10,h,.17,.16,.10);
+   }
+   put(frame,0,face+side*.07,2.55,W+.14,.18,.10);
+   put(0xc29151,0,face+side*.045,.22,W,.105,.09);
+   for(let i=0;i<19;i++){
+    const w=2.20*(1-i/19);
+    put(wall,0,face+side*.12,2.62+i*.043,w,.25,.046);
+   }
+   const gy=face+side*.255;
+   for(const sign of [-1,1])bar(frame,[sign*1.17,gy,2.59],[0,gy,3.49],.10,.105);
+   put(frame,0,gy,2.61,2.37,.115,.09);
+   // Shield, crown and gilded flourishes beneath the pediment.
+   put(0xcb913e,0,gy+side*.071,2.89,.29,.075,.26);
+   put(0xb88039,0,gy+side*.072,2.74,.18,.075,.08);
+   for(const sign of [-1,1]){
+    bar(0xeaca85,[sign*.13,gy+side*.096,2.80],[sign*.32,gy+side*.096,2.88],.046);
+    put(0xf2d59e,sign*.09,gy+side*.094,3.06,.054,.068,.11);
+   }
+   put(0xf2d59e,0,gy+side*.093,3.05,.22,.07,.048);
+   put(0x8f7355,0,gy,.77,.54,.14,.98);
+   for(const sign of [-1,1]){
+    put(frame,sign*.30,gy,.81,.09,.17,1.15);
+    for(const z of [.53,.87])put(0xbca781,sign*.117,gy+side*.09,z,.155,.045,.23);
+    bar(frame,[sign*.43,gy,1.35],[0,gy,1.59],.071,.10);
+   }
+   put(frame,0,gy,1.34,.88,.15,.075);
+   put(stone,0,gy+side*.30,.18,1.12,.61,.36);
+   for(const sign of [-1,1])for(let j=0;j<5;j++){
+    const h=.35-.061*j;
+    put(stone,sign*(.6+j*.14),gy+side*.30,h/2,.15,.61,h);
+   }
+  }
+  hip(0,0,W+.26,D+.24,2.62,1.20);
+  for(const x of [-4.47,-1.45,1.45,4.47]){
+   put(0x97816e,x,.08,3.85,.21,.25,.51);
+   put(0xbdab94,x,.08,4.12,.28,.32,.085);
+  }
+  for(const side of [-1,1]){
+   const x=side*4.99,L=side<0?5.65:4.76,y=D/2+L/2;
+   put(stone,x,y,.10,1.98,L,.20);
+   put(wall,x,y,1.07,1.98,L,1.78);
+   for(const n of [-1,1]){
+    for(let j=0;j<7;j++)for(let row=0;row<2;row++)
+     windowBay(x+n*.99,D/2+(j+.5)*L/7,row?1.49:.60,.28,.46,n,false,false,(j+row)%4);
+    put(frame,x+n*.99,y,1.94,.15,L+.14,.085);
+   }
+   for(const dx of [-.49,.49])for(const z of [.60,1.49])windowBay(x+dx,D/2+L,z,.30,.46,1,true,false,1);
+   hip(x,y,2.17,L+.15,2.0,.83);
+   put(0xa5907a,x,y+.63,2.90,.20,.24,.44);
+  }
+  put(0xbda986,0,3.76,-.018,7.9,4.1,.085);
+  for(const sign of [-1,1]){
+   put(0x79894d,sign*2.25,4.24,.058,2.22,2.14,.11);
+   for(const dy of [-1,1])put(0x687f45,sign*2.25,4.24+dy,.15,2.2,.14,.18);
   }
  }
- palaceWing(-16,-4,9.6,2.45,2.36);
- for(const dx of [-3.74,3.74])palaceWing(-16+dx,-1.45,2.04,2.6,2.15);
- add(0x726858,-16,-5.32,1.44,.74,.14,1.62);
- for(const dx of [-.52,.52])add(0xeee0c2,-16+dx,-5.42,1.65,.16,.23,2);
- add(0xe6cd9c,-16,-5.39,2.74,1.39,.39,.19);
- for(let k=0;k<4;k++)add(0xa09a8b,-16,-5.51-k*.17,.61-k*.038,1.58+k*.12,.22,.14);
  // Kristiansten on the ridge above the town.
  const place=add,span=beam;
 {
@@ -2100,7 +2177,7 @@ add(0xbda46c,xx,yy,16.35,.09,.09,.75);add(0xc4ac77,xx,yy,16.48,.43,.09,.083);
  add(0x394b64,12.60,10.33,base+3.68,.074,.072,.61);add(0x394b64,12.75,10.33,base+3.68,1.01,.074,.066);
 }
 
- for(const [x,y] of [[-19,5],[-18,9],[-13,-10],[-15,-7],[11,-12],[15,-8],[16,3],[19,5],[11,13],[-13,15],[-8,16]]){
+ for(const [x,y] of [[-19,5],[-18,9],[-12,-13.8],[-15,-12.6],[11,-12],[15,-8],[16,3],[19,5],[11,13],[-13,15],[-8,16]]){
   let g=newTop(x,y);add(0x69503c,x,y,g+.75,.22,.22,1.5);
   for(let k=0;k<7;k++)add(k%2?0x557354:0x46674e,x,y,g+1.12+k*.25,1.44-k*.185,1.44-k*.185,.32);
  }
@@ -2116,13 +2193,13 @@ for(const [ax,ay,bx,by] of [[-16,-6,-16,-10],[-16,-10,-9,-10],[-9,-10,-8,-7.6],[
    add(choose([0xc5ad83,0xbca680,0xc2aa86]),x-dy/l*j*.28,y+dx/l*j*.28,.587,.32,.31,.055);}
  }
 }
-for(const [x,y] of [[-18,-7],[-14,-7],[-17.6,-8.8],[-14.1,-9],[11,-8.8],[12,-8.8]]){
+for(const [x,y] of [[-18.4,.3],[-15,.3],[-17.9,1.1],[-14.6,1.2],[11,-8.8],[12,-8.8]]){
  add(0x635848,x,y,.615,1.55,.75,.16);
  for(let i=0;i<24;i++){const xx=x+(rnd()-.5)*1.38,yy=y+(rnd()-.5)*.6;
   add(choose([0x598b43,0x467845]),xx,yy,.76,.13,.19,.16);
   add(choose([0xe69441,0xd06352,0xf1c65c,0xc9798a]),xx,yy,.89+rnd()*.05,.11,.09,.11);}
 }
-for(const [x,y] of [[-15,-7.75],[-17,-9.6],[11,-7.95],[13,-9.3]]){
+for(const [x,y] of [[-15.5,-1.8],[-17.4,-1.8],[11,-7.95],[13,-9.3]]){
  for(const xx of [-.42,.42])add(0x4b504e,x+xx,y,.80,.085,.3,.42);
  for(let i=0;i<3;i++)add(0xa1734c,x,y-.15+i*.135,1.015,1.18,.11,.085);
  add(0x946645,x,y+.23,1.24,1.18,.075,.19);
@@ -2194,7 +2271,7 @@ for(const [x0,x1] of [[-11.65,-10.1],[5.12,8.05]]){
     add(choose(leaf),xx+Math.cos(aa)*rr,yy+Math.sin(aa)*rr,z+.64*s-rr*.59+rnd()*.25*s,size,size,size*.85);}
   }
  }
- for(const [x,y,s,type] of [[-19,-8,1.2,1],[-21,-5,1.06,0],[-22,-2,.8,0],[-19,7,1.35,1],[-18,11,1,0],[-16,13,.85,0],[-13,15,.87,1],[-13,-14,1.03,0],[-11.5,-15.2,.82,0],[-8,-17,1,1],[8,-16,.81,0],[10,-16,1,1],[18,-9,1.15,0],[20,-7,.81,0],[21,-5,1.28,1],[20,0,.85,0],[9,15,.78,1],[7,16,.75,0]]){
+ for(const [x,y,s,type] of [[-19.2,-10.8,.78,1],[-22.6,-1.1,.7,0],[-20,1.2,.8,0],[-19,7,1.35,1],[-18,11,1,0],[-16,13,.85,0],[-13,15,.87,1],[-13,-14,1.03,0],[-11.5,-15.2,.82,0],[-8,-17,1,1],[8,-16,.81,0],[10,-16,1,1],[18,-9,1.15,0],[20,-7,.81,0],[21,-5,1.28,1],[20,0,.85,0],[9,15,.78,1],[7,16,.75,0]]){
   (type?oak:spruce)(x,y,.49,s);garden(x+.42,y+.25,.49,.64*s);
  }
  // A small lane of timber houses, including chimneys, dormers and covered doorsteps.
