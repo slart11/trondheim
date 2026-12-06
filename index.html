@@ -2571,7 +2571,7 @@ const restaurant=(()=>{
  for(let i=0;i<36;i++){
   const a=i*Math.PI/18, r=1.74;
   const pane=box(tower,r*Math.sin(a),10.42,r*Math.cos(a),.295,.62,.035,0x72909a);
-  pane.rotation.y=a;pane.material=new THREE.MeshStandardMaterial({color:0x71939e,transparent:true,opacity:.29,depthWrite:false});
+  pane.rotation.y=a;pane.material=new THREE.MeshStandardMaterial({color:0x71939e,transparent:true,opacity:.16,depthWrite:false});
   if(i%6===0){const pier=box(tower,r*Math.sin(a),10.43,r*Math.cos(a),.046,.69,.067,0xc8c1b5);pier.rotation.y=a;}
   const rr=1.33;const chair=box(turn,rr*Math.sin(a),10.26,rr*Math.cos(a),.17,.30,.18,[0xa04435,0xd9a25d,0x686e6c][Math.floor(i/5)%3]);chair.rotation.y=a;
   if(i%2===0){const table=box(turn,rr*Math.sin(a+.08),10.34,rr*Math.cos(a+.08),.22,.05,.24,0xe9c697);table.rotation.y=a;}
@@ -2581,6 +2581,35 @@ const restaurant=(()=>{
  ring(tower,11.48,.56,.68,.83,0x9c9691);ring(tower,11.92,.73,.73,.10,0x716f71);
  for(let k=0;k<14;k++){const r=.24-k*.014;ring(tower,12.12+k*.28,r,r+.017,.285,k%4<2?0xa64542:0xe7decd);}
  for(let k=0;k<4;k++){rail(12.04+k*.65,.33-k*.04,.027,0x696d70);}
+ // Tables, guests and lamps share the rotating restaurant floor.
+ turn.name='Roterende restaurantetasje';tower.name='Tyholttårnet';
+ const fixtures=[],matrix=new THREE.Object3D();
+ function furniture(a,r,y,w,h,d,c){
+  matrix.position.set(r*Math.sin(a),y,r*Math.cos(a));matrix.rotation.y=a;
+  matrix.scale.set(w,h,d);matrix.updateMatrix();fixtures.push([matrix.matrix.clone(),c]);
+ }
+ for(let i=0;i<12;i++){
+  const a=i*Math.PI/6;
+  furniture(a,1.29,10.38,.30,.047,.27,0xf2dbb3);
+  furniture(a,1.29,10.26,.06,.22,.06,0x8c7254);
+  furniture(a+.06,1.31,10.43,.047,.073,.052,0xffe7bc);
+  if([1,2,5,8,10].includes(i)){
+   const b=a-.15;
+   furniture(b,1.42,10.38,.17,.195,.16,[0xc56345,0x51686d,0xd29d45,0x864b42][i%4]);
+   furniture(b,1.42,10.54,.126,.135,.125,[0xb78663,0xe4bc96,0xd3a786][i%3]);
+   furniture(b,1.42,10.613,.132,.045,.13,0x705346);
+  }
+  if(i===3||i===7){
+   furniture(a,1.12,10.49,.042,.26,.042,0x886541);
+   furniture(a,1.12,10.635,.18,.11,.16,0xffce7b);
+  }
+ }
+ // A long banquette and the planting at its end make the motion readable from across the river.
+ for(let j=0;j<6;j++)furniture(2.5+j*.102,1.51,10.35,.174,.23,.11,0xb25d42);
+ furniture(3.14,1.47,10.27,.18,.23,.18,0xb18762);
+ for(let j=0;j<5;j++)furniture(3.14+(j-2)*.033,1.47,10.45+.035*Math.cos(j-2),.077,.21,.10,0x55794b);
+ const fittingMesh=new THREE.InstancedMesh(cube,material(0xffffff),fixtures.length);
+ fixtures.forEach(([m,c],i)=>{fittingMesh.setMatrixAt(i,m);fittingMesh.setColorAt(i,new THREE.Color(c));});turn.add(fittingMesh);
  return turn;
 })();
 
@@ -2608,7 +2637,7 @@ const restaurant=(()=>{
   }clouds.push({g,x,y,z,p:rand()*6.28});
  }
  return t=>{waves.value=t;
-  restaurant.rotation.y=t*2*Math.PI/3600;
+  restaurant.rotation.y=(t%40)*Math.PI/20;
   for(const {g,tail,school,phase,spread} of fish){
    let a=t*(.16+school*.035)+phase+school*1.83,rx=1.1+spread*.42,rz=2.1+spread*.53;
    g.position.set([.4,1.05,-.15][school]+rx*Math.cos(a),-.48-.018*spread+.009*Math.sin(t*.87+phase*8),[-12,1,14.3][school]+rz*Math.sin(a));
@@ -2862,16 +2891,25 @@ for(const [name,y,bg] of [['BAKERI',-15.35,'#704832'],['KAFFESTOVA',-18.6,'#285a
  const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.54,.29),new THREE.MeshBasicMaterial({map:tex}));
  sign.rotation.y=-Math.PI/2;sign.position.set(11.91,2.34,-y);scene.add(sign);
 }
-const streetView=document.createElement('button');
-streetView.textContent='Se Bakklandet';streetView.type='button';
-streetView.style.cssText='position:fixed;right:14px;bottom:14px;z-index:10;border:1px solid #dfcfaa77;border-radius:18px;background:#253a39db;color:#fff2d3;padding:8px 15px;font:14px system-ui;cursor:pointer';
-document.body.appendChild(streetView);
-let savedView=null;
-streetView.onclick=()=>{
- if(savedView){camera.position.copy(savedView[0]);controls.target.copy(savedView[1]);savedView=null;streetView.textContent='Se Bakklandet';}
- else{savedView=[camera.position.clone(),controls.target.clone()];controls.target.set(10.6,1.34,18.5);camera.position.set(-.9,6.9,26.1);streetView.textContent='Tilbake til oversikten';}
- controls.update();
-};
+const viewBar=document.createElement('div');
+viewBar.style.cssText='position:fixed;right:14px;bottom:14px;display:flex;gap:6px;z-index:10';
+document.body.append(viewBar);
+let savedView=null,activeView=null;
+const views=[
+ ['Se Bakklandet',[10.6,1.34,18.5],[-.9,6.9,26.1]],
+ ['Se Tyholttårnet',[14,10.71,12],[18.3,11.9,17.0]]
+];
+const buttons=views.map(([name,target,position],i)=>{
+ const b=document.createElement('button');b.type='button';b.textContent=name;
+ b.style.cssText='border:1px solid #dfcfaa77;border-radius:18px;background:#253a39db;color:#fff2d3;padding:8px 13px;font:14px system-ui;cursor:pointer';
+ b.onclick=()=>{
+  if(activeView===i){camera.position.copy(savedView[0]);controls.target.copy(savedView[1]);activeView=null;savedView=null;}
+  else{savedView??=[camera.position.clone(),controls.target.clone()];activeView=i;controls.target.set(...target);camera.position.set(...position);}
+  buttons.forEach((button,n)=>{button.textContent=n===activeView?'Tilbake til oversikten':views[n][0];button.setAttribute('aria-pressed',String(n===activeView));});
+  controls.update();
+ };
+ viewBar.append(b);return b;
+});
 
 function draw(t){neighbourhood(t*.001);fjordLiv(t*.001);controls.update();water.material.uniforms.time.value=t*.00065;renderer.render(scene,camera);requestAnimationFrame(draw);}
 requestAnimationFrame(draw);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
