@@ -1937,7 +1937,7 @@ add(0xbda46c,xx,yy,16.35,.09,.09,.75);add(0xc4ac77,xx,yy,16.48,.43,.09,.083);
   const edge=j>=4&&j<=10?-1.48:-2.48;
   for(let k=0;k<6;k++)add(stone[(j+k)%4],edge,j+(k%2?.025:-.025),-.17+.44*k,.17,.92,.41);
  }
- const newTop=(x,y)=>x>10&&y>4?1.2+Math.min(3,Math.floor(Math.max(0,7-Math.hypot(x-17,y-9))*.72))*.67:.48;
+ const newTop=(x,y)=>.48;
  // Grow the outer banks in both directions and leave a channel through the island.
  for(let i=-25;i<=25;i++)for(let j=-23;j<=23;j++){
   const e=(i/24.7)**2+((j-1)/21.7)**2+.034*Math.sin(i*.43+j*.32);
@@ -1975,8 +1975,13 @@ add(0xbda46c,xx,yy,16.35,.09,.09,.75);add(0xc4ac77,xx,yy,16.48,.43,.09,.083);
  for(const dx of [-.52,.52])add(0xeee0c2,-16+dx,-5.42,1.65,.16,.23,2);
  add(0xe6cd9c,-16,-5.39,2.74,1.39,.39,.19);
  for(let k=0;k<4;k++)add(0xa09a8b,-16,-5.51-k*.17,.61-k*.038,1.58+k*.12,.22,.14);
- // Kristiansten: white masonry keep above a low angular bastion.
+ // Kristiansten on the ridge above the town.
+ const place=add,span=beam;
 {
+ // Local plan coordinates keep the curtain walls, gate and courtyard together.
+ const shiftX=3.0, shiftY=4.4, rise=6.25;
+ const add=(c,x,y,z,...dims)=>place(c,x+shiftX,y+shiftY,z+rise,...dims);
+ const beam=(c,a,b,...dims)=>span(c,[a[0]+shiftX,a[1]+shiftY,a[2]+rise],[b[0]+shiftX,b[1]+shiftY,b[2]+rise],...dims);
  const base=3.28, fx=15.3,fy=9.1;
  const masonry=[0x817c71,0x8d8578,0x958c7d,0x77776c,0x898779,0x9e9482];
  const slate=[0x444752,0x555360,0x59585e,0x4c4c56];
@@ -1984,10 +1989,35 @@ add(0xbda46c,xx,yy,16.35,.09,.09,.75);add(0xc4ac77,xx,yy,16.48,.43,.09,.083);
  function inside(x,y){let b=false;for(let i=0,j=yard.length-1;i<yard.length;j=i++){
   const [ax,ay]=yard[i],[bx,by]=yard[j];if((ay>y)!==(by>y)&&x<(bx-ax)*(y-ay)/(by-ay)+ax)b=!b;
  }return b;}
- for(let x=10.1;x<21.1;x+=.32)for(let y=4.4;y<13;y+=.32){
-  if(!inside(x,y))continue;
-  add(0x827b67,x,y,2.1,.32,.32,2.25);
-  add(Math.sin(x*2+y)>.1?0xa6a071:0x959764,x,y,base-.035,.32,.32,.14);
+ // Model the hillside as continuous rock columns with stepped turf and a winding approach.
+ const trail=[[14.8,4.8,base],[14.6,1.65,base-1.70],[17.6,.15,base-3.05],[18.7,-1.4,base-4.10],[15.4,-2.8,base-5.7],[12,-3.9,.49-rise]];
+ function segment(x,y,a,b){
+  const dx=b[0]-a[0],dy=b[1]-a[1];
+  const t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy)));
+  return [Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy),t];
+ }
+ const step=.48;
+ for(let i=-19;i<=22;i++)for(let j=-27;j<=24;j++){
+  const x=15+i*step,y=9+j*step,inYard=inside(x,y);
+  const edge=Math.min(...yard.map((a,k)=>segment(x,y,a,yard[(k+1)%yard.length])[0]));
+  const spread=5.65+.72*Math.sin(x*.41+y*.29)+.55*Math.cos(y*.65);
+  const u=Math.max(0,1-edge/spread);
+  let h=inYard?base-.05:base-1.51-(1-u*u*(3-2*u))*7.4;
+  let distance=Infinity,grade=0;
+  for(let k=1;k<trail.length;k++){
+   const a=trail[k-1],b=trail[k],[d,t]=segment(x,y,a,b);
+   if(d<distance){distance=d;grade=a[2]+t*(b[2]-a[2]);}
+  }
+  const blend=Math.max(0,Math.min(1,(1.55-distance)/.95));
+  if(!inYard)h+=(grade-.12-h)*blend;
+  if(!inYard&&u===0&&blend===0)continue;
+  if(!inYard)h=Math.round(h/.23)*.23;
+  const rock=0x786c70,grass=[0x829350,0x8e9d58,0x94a361];
+  const color=inYard?0xa49d73:distance<.62?0xb8a489:grass[Math.abs(Math.floor(x*.36+Math.sin(y*.7)))%3];
+  const bottom=-3.8-rise+.36*Math.sin(x*.8+y*.41);
+  add(rock,x,y,(bottom+h-.42)/2,step,step,h-.42-bottom);
+  add(0x918475,x,y,h-.28,step,step,.28);
+  add(color,x,y,h-.07,step,step,.14);
  }
  function wall(a,b){
   const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len;
